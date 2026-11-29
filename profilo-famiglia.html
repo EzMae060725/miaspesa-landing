@@ -1,4 +1,6 @@
 <!DOCTYPE html>
+<!-- profilo-famiglia.html v2.5 - P119 (Ez 29.11.26): link di prova dell'admin (t=prova....): fascia "MODALITA' PROVA" e, all'invio,
+     "Ecco cosa verrebbe salvato" (domanda -> risposta come la salva il server), niente si salva -->
 <!-- profilo-famiglia.html v2.4 - P114 (Ez 28.11.26): domande a testo con togliCivico (QP_VIA, via di residenza senza numero civico):
      uscendo dalla casella il numero finale si toglie (stessa regola del server) e compare l'avviso "Abbiamo tolto il numero civico". -->
 <!-- profilo-famiglia.html v2.3 - P80b (Ez 17.11.26): tendine con i gruppi "Suggerite per te" / "Tutte le insegne"; suggerimenti
@@ -375,6 +377,28 @@
     app.innerHTML = '';
     app.appendChild(el('div', { classe: 'box' + (ko ? ' ko' : '') }, [el('div', { classe: 'icon', testo: icona }), el('h2', { testo: titolo }), el('p', { testo: testo }),
       el('p', null, [el('br'), el('a', { href: 'index.html', testo: '← Torna al sito' })])]));
+  }
+  // Ez 29.11.26 P119 - fine della prova: cosa verrebbe salvato (domande in ordine, poi i dati di servizio)
+  function mostraProva(salvato) {
+    app.innerHTML = '';
+    var testi = {}; (S.dati.domande || []).forEach(function (d) { testi[d.codice] = d.testo; });
+    var fmt = function (v) { return v == null ? '' : (typeof v === 'object' ? JSON.stringify(v) : String(v)); };
+    var box = el('div', { classe: 'box' });
+    box.appendChild(el('div', { classe: 'icon', testo: '🧪' }));
+    box.appendChild(el('h2', { testo: 'Prova completata: ecco cosa verrebbe salvato' }));
+    box.appendChild(el('p', { testo: 'Le risposte come le salverebbe il server (insegne riconosciute, numero civico tolto, solo le domande visibili). Nella base dati non è stato scritto niente.' }));
+    var t = document.createElement('table'); t.style.cssText = 'width:100%;border-collapse:collapse;font-size:0.82rem;text-align:left;margin-top:10px';
+    var riga = function (a, b, grigio) { var tr = document.createElement('tr'); tr.style.borderBottom = '1px solid #eee';
+      var c1 = document.createElement('td'); c1.style.cssText = 'padding:5px 6px;width:50%;vertical-align:top;color:' + (grigio ? '#9CA3AF' : '#4B5563'); c1.textContent = a;
+      var c2 = document.createElement('td'); c2.style.cssText = 'padding:5px 6px;font-weight:600;word-break:break-word;color:#111827'; c2.textContent = b;
+      tr.appendChild(c1); tr.appendChild(c2); t.appendChild(tr); };
+    (S.dati.domande || []).forEach(function (d) { if (Object.prototype.hasOwnProperty.call(salvato, d.codice)) riga(d.codice + ' · ' + (d.testo || ''), fmt(salvato[d.codice])); });
+    Object.keys(salvato).filter(function (k) { return k.charAt(0) === '_'; }).forEach(function (k) { riga(k, fmt(salvato[k]), true); });
+    box.appendChild(t);
+    var b = el('button', { testo: '↻ Ricomincia la prova' }); b.className = 'btn-avanti'; b.style.cssText = 'margin-top:14px;width:100%';
+    b.addEventListener('click', function () { location.reload(); });
+    box.appendChild(b);
+    app.appendChild(box);
   }
   function salvatoOk() { var s = document.getElementById('salvato'); s.classList.add('on'); setTimeout(function () { s.classList.remove('on'); }, 1800); }
   function vuota(v) { return v === undefined || v === null || v === false || (typeof v === 'string' && !v.trim()) || (Array.isArray(v) && !v.length); }
@@ -774,6 +798,7 @@
     fetch(API + encodeURIComponent(token) + '/invia', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ risposte: S.risposte, tempi: trDati() }) })
       .then(function (r) { return r.json(); })
       .then(function (d) {
+        if (d.success && d.data && d.data.prova) { mostraProva(d.data.salvato || {}); scrollTo(0, 0); return; } // Ez 29.11.26 P119
         if (d.success) { messaggio('🎉', 'Grazie, profilo inviato!', 'Abbiamo ricevuto il profilo della tua famiglia. Lo valutiamo e ti scriviamo entro 3 giorni lavorativi: se entri nel panel riceverai il codice famiglia e il PIN per accedere all\'app.'); scrollTo(0, 0); return; }
         if (d.codice === 'mancanti' && d.mancanti && d.mancanti.length) { S.sezione = d.mancanti[0].sezione; disegna(d.mancanti.filter(function (m) { return m.sezione === S.sezione; }).map(function (m) { return m.codice; })); return; }
         b.disabled = false; var a = document.getElementById('avviso'); a.style.display = 'block'; a.textContent = d.error || 'Invio non riuscito, riprova.';
@@ -788,6 +813,14 @@
       if (!d.success) { messaggio('⌛', 'Link non attivo', d.error || 'Questo link non è più attivo.', true); return; }
       if (d.data.completata) { messaggio('✅', 'Profilo già inviato', 'Grazie' + (d.data.nome ? ', ' + d.data.nome : '') + '! Abbiamo già ricevuto il profilo della tua famiglia: ti scriviamo noi.'); return; }
       S.dati = d.data; S.risposte = d.data.risposte || {};
+      if (d.data.prova) { // Ez 29.11.26 P119 - fascia della prova
+        var f = document.createElement('div');
+        f.id = 'fasciaProva'; var nv = document.querySelector('nav'); var h = nv ? nv.getBoundingClientRect().height : 0;
+        f.style.cssText = 'position:fixed;left:0;right:0;top:' + h + 'px;z-index:99;background:#d97706;color:#fff;text-align:center;font-weight:700;font-size:0.85rem;padding:8px 12px;box-shadow:0 2px 6px rgba(0,0,0,.15)';
+        f.textContent = '🧪 PROVA — non si salva niente · link valido 2 ore';
+        document.body.appendChild(f);
+        var pt = parseFloat(getComputedStyle(document.body).paddingTop) || 0; document.body.style.paddingTop = (pt + f.getBoundingClientRect().height) + 'px';
+      }
       if (d.data.versione) document.getElementById('versioneQ').textContent = d.data.versione; // Ez 14.11.26 P60
       if (d.data.nome) document.getElementById('titolo').textContent = 'Ciao ' + d.data.nome + ', ecco il tuo profilo';
       S.sezione = Math.min(Math.max(1, (d.data.ultimaSezione || 0) + 1), d.data.sezioni);
