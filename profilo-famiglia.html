@@ -1,4 +1,6 @@
 <!DOCTYPE html>
+<!-- profilo-famiglia.html v2.6 - P119b (Ez 29.11.26): "Ricomincia la prova" riparte dalla sezione 1 (prima tornava all'ultima),
+     con le risposte gia' date pre-compilate (si possono cambiare) -->
 <!-- profilo-famiglia.html v2.5 - P119 (Ez 29.11.26): link di prova dell'admin (t=prova....): fascia "MODALITA' PROVA" e, all'invio,
      "Ecco cosa verrebbe salvato" (domanda -> risposta come la salva il server), niente si salva -->
 <!-- profilo-famiglia.html v2.4 - P114 (Ez 28.11.26): domande a testo con togliCivico (QP_VIA, via di residenza senza numero civico):
@@ -396,7 +398,7 @@
     Object.keys(salvato).filter(function (k) { return k.charAt(0) === '_'; }).forEach(function (k) { riga(k, fmt(salvato[k]), true); });
     box.appendChild(t);
     var b = el('button', { testo: '↻ Ricomincia la prova' }); b.className = 'btn-avanti'; b.style.cssText = 'margin-top:14px;width:100%';
-    b.addEventListener('click', function () { location.reload(); });
+    b.addEventListener('click', function () { location.hash = 'da-capo'; location.reload(); }); // Ez 29.11.26 P119b: riparte dalla sezione 1
     box.appendChild(b);
     app.appendChild(box);
   }
@@ -824,6 +826,7 @@
       if (d.data.versione) document.getElementById('versioneQ').textContent = d.data.versione; // Ez 14.11.26 P60
       if (d.data.nome) document.getElementById('titolo').textContent = 'Ciao ' + d.data.nome + ', ecco il tuo profilo';
       S.sezione = Math.min(Math.max(1, (d.data.ultimaSezione || 0) + 1), d.data.sezioni);
+      if (d.data.prova && location.hash === '#da-capo') { S.sezione = 1; history.replaceState(null, '', location.pathname + location.search); } // Ez 29.11.26 P119b
       disegna();
     })
     .catch(function () { messaggio('📶', 'Connessione non riuscita', 'Non riusciamo a caricare il questionario. Controlla la connessione e ricarica la pagina.', true); });
