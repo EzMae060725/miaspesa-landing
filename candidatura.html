@@ -1,4 +1,8 @@
 <!DOCTYPE html>
+<!-- candidatura.html - P119c (Ez 30.11.26): modalita' PROVA dall'admin (?prova=<token>, riquadro "🧪 Prova i questionari", approvato da
+     Ezio il 29/11/2026): fascia arancione, nessun controllo email gia' usata, invio a /api/prova/qb (niente si salva, nessuna email;
+     nelle statistiche del sito la visita conta come prova, analytics.js 1.2); dopo l'invio l'esito che vedrebbe il candidato e il riquadro "Prova: cosa succederebbe" (esito e
+     motivo, email che partirebbero, avvisi, cosa verrebbe salvato); se compatibile il pulsante apre la prova del questionario completo -->
 <!-- candidatura.html - P114 (Ez 28.11.26): QB 2.1. "Il negozio e'..." con 5 risposte (il piu' vicino, vicino ma non il piu' vicino, lavoro,
      tragitto abituale, altra); dopo l'invio, in tutti gli esiti, il riquadro giallo "Non trovi la nostra email?" (aggiorna la posta,
      Spam e Promozioni, aggiungi panel@miaspesa.com): testi in ESITO_TESTI.posta (approvati da Ezio il 28/11/2026) -->
@@ -1104,6 +1108,7 @@ function hideEmailConfirm() {
 var emailUsata = false;
 var MSG_EMAIL_USATA = 'Questa email risulta gi\u00e0 usata per una candidatura. Se hai bisogno di aiuto scrivi a panel@miaspesa.com.';
 async function verificaEmailLibera(email) {
+  if (PROVA_T) return true; // P119c: in prova si puo' usare qualunque email (l'avviso arriva nel riquadro della prova)
   try {
     var ctrl = new AbortController();
     var timer = setTimeout(function() { ctrl.abort(); }, 6000);
@@ -1440,6 +1445,36 @@ const QB_VERSIONE = '2.1'; // P114
 document.getElementById('versioneModulo').textContent = 'QB v' + QB_VERSIONE;
 const API = 'https://panel-scontrini-production.up.railway.app';
 // Ez 27.11.26 P112 - codice del link di invito: ?invito=CODICE (campagne, prove) altrimenti il link del sito
+// Ez 30.11.26 P119c - modalita' prova dall'admin
+var PROVA_T = (function () { try { var t = new URLSearchParams(location.search).get('prova') || ''; return t.indexOf('prova.') === 0 ? t : null; } catch (e) { return null; } })();
+if (PROVA_T) {
+  document.addEventListener('DOMContentLoaded', function () {
+    var f = document.createElement('div'), nv = document.querySelector('nav'), h = nv ? nv.getBoundingClientRect().height : 0;
+    f.id = 'fasciaProva';
+    f.style.cssText = 'position:fixed;left:0;right:0;top:' + h + 'px;z-index:99;background:#d97706;color:#fff;text-align:center;font-weight:700;font-size:0.85rem;padding:8px 12px;box-shadow:0 2px 6px rgba(0,0,0,.15)';
+    f.textContent = '🧪 PROVA — niente si salva, nessuna email · 2 ore';
+    document.body.appendChild(f);
+    var pt = parseFloat(getComputedStyle(document.body).paddingTop) || 0; document.body.style.paddingTop = (pt + f.getBoundingClientRect().height) + 'px';
+  });
+}
+// Ez 30.11.26 P119c - riquadro della prova dopo l'invio
+function mostraRisultatoProva(d) {
+  var box = document.getElementById('successBox');
+  var esc = function (x) { return String(x == null ? '' : x).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  var colore = d.stato === 'compatibile' ? '#065f46' : '#92400e';
+  var h = '<div id="provaEsito" style="text-align:left;margin:18px auto 8px;max-width:520px;background:#fff7ed;border:1.5px solid #f59e0b;border-radius:12px;padding:12px 16px;font-size:0.86rem;color:#1f2937">';
+  h += '<div style="font-weight:800;color:#b45309;margin-bottom:6px">🧪 Prova: cosa succederebbe</div>';
+  h += '<div><b>Esito:</b> <span style="color:' + colore + ';font-weight:700">' + esc(d.stato) + '</span> — ' + esc(d.motivo) + '</div>';
+  if (d.controlloIA) h += '<div><b>Controllo IA:</b> ' + esc(d.controlloIA.esito) + (d.controlloIA.motivi && d.controlloIA.motivi.length ? ' (' + esc(d.controlloIA.motivi.join('; ')) + ')' : '') + '</div>';
+  h += '<div><b>Email che partirebbero (in prova nessuna):</b> ' + (d.email && d.email.length ? d.email.map(function (e) { return esc(e.oggetto) + ' <span style="color:#6b7280">(' + esc(e.modello) + ', ' + esc(e.quando) + ')</span>'; }).join(' · ') : 'nessuna') + '</div>';
+  (d.avvisi || []).forEach(function (a) { h += '<div style="color:#b91c1c;margin-top:4px">⚠️ ' + esc(a) + '</div>'; });
+  if (d.stato === 'compatibile' && d.link) h += '<div style="margin-top:4px;color:#6b7280">Il pulsante qui sopra apre la <b>prova</b> del questionario completo (niente si salva).</div>';
+  h += '<div style="font-weight:700;margin:10px 0 4px">Cosa verrebbe salvato</div><table style="width:100%;border-collapse:collapse;font-size:0.8rem">';
+  Object.keys(d.salvato || {}).forEach(function (k) { var v = d.salvato[k]; if (v == null || v === '') return; h += '<tr style="border-bottom:1px solid #fde68a"><td style="padding:3px 6px;color:#6b7280;width:42%">' + esc(k) + '</td><td style="padding:3px 6px;font-weight:600">' + esc(typeof v === 'object' ? JSON.stringify(v) : v) + '</td></tr>'; });
+  h += '</table><button type="button" onclick="location.reload()" style="margin-top:12px;width:100%;background:#3C3489;color:#fff;border:none;border-radius:999px;padding:11px;font-weight:700;cursor:pointer">↻ Ricomincia la prova</button></div>';
+  var vecchio = document.getElementById('provaEsito'); if (vecchio) vecchio.remove();
+  box.insertAdjacentHTML('beforeend', h);
+}
 const CODE = (function () { try { var c = (new URLSearchParams(location.search).get('invito') || '').trim().toUpperCase(); return /^[A-Z0-9-]{4,30}$/.test(c) ? c : 'MIASPESA2026'; } catch (e) { return 'MIASPESA2026'; } })();
 let currentStep = 1;
 // Ez 14.11.26 P61 - tempo attivo per passo. TRACK_PAUSA = config candidature tracking.pausaMaxSecondi (se cambia li', cambiarla qui)
@@ -1674,12 +1709,24 @@ async function invia() {
   };
 
   try {
-    var res = await fetch(API + '/api/admin/join/' + CODE, {
+    var res = await fetch(API + (PROVA_T ? '/api/prova/qb/' + encodeURIComponent(PROVA_T) : '/api/admin/join/' + CODE), { // P119c
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload)
     });
     var data = await res.json();
+    if (PROVA_T && data && data.success === true && data.data) { // Ez 30.11.26 P119c - esito della prova, niente salvato
+      document.querySelectorAll('.step-panel').forEach(function(p) { p.style.display = 'none'; });
+      document.getElementById('successBox').style.display = 'block';
+      document.querySelector('.progress-wrap').style.display = 'none';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      if (data.data.stato === 'compatibile' && data.data.link) mostraCompatibile(data.data.link);
+      else if (data.data.stato === 'operatore') mostraOperatore();
+      else { document.getElementById('esitoTesto').innerHTML = ESITO_TESTI.senzaEsito; mostraPosta(); }
+      mostraRisultatoProva(data.data);
+      btn.classList.remove('loading'); btn.disabled = false;
+      return;
+    }
 
     // Ez 06.11.26 P26 - il backend risponde sempre con HTTP 200: conta solo data.success (prima un rifiuto, per esempio
     // la candidatura doppia, mostrava comunque "Candidatura ricevuta!")

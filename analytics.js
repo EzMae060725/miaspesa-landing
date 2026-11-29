@@ -1,5 +1,6 @@
 /* ============================================================
    FILE: analytics.js (sito miaspesa.com)
+   VERSION: 1.2 — P119c (Ez 30.11.26): con il link di prova dell'admin (?prova=prova....) la visita arriva come sorgente "prova"
    VERSION: 1.1 — P109 (Ez 27.11.26): dispositivo di prova con ?prova=on / ?prova=off (sorgente "prova", etichetta in basso a sinistra)
    VERSION: 1.0 — P102 (Ez 25.11.26): analytics del sito SENZA cookie (approvato da Ezio il 25/11/2026)
    Manda al backend: pagina, provenienza (utm_source/medium/campaign o sito da cui si arriva), tipo di dispositivo.
@@ -39,7 +40,10 @@
     if (qp === 'off') localStorage.removeItem('ms_prova');
     PROVA = localStorage.getItem('ms_prova') === '1';
   } catch (e) { /* niente */ }
-  if (PROVA) SO = { sorgente: 'prova', mezzo: 'dispositivo', campagna: null };
+  // P119c (Ez 30.11.26) - link di prova dell'admin (?prova=prova....): questa visita conta come prova, senza ricordarlo nel browser
+  var LINK_PROVA = false;
+  try { LINK_PROVA = String(new URLSearchParams(location.search).get('prova') || '').indexOf('prova.') === 0; } catch (e) { /* niente */ }
+  if (PROVA || LINK_PROVA) SO = { sorgente: 'prova', mezzo: LINK_PROVA ? 'link_admin' : 'dispositivo', campagna: null };
   if (PROVA) {
     var etichetta = function () {
       if (document.getElementById('msProva')) return;

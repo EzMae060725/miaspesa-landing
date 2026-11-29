@@ -1,4 +1,6 @@
 <!DOCTYPE html>
+<!-- profilo-famiglia.html v2.7 - P119c (Ez 30.11.26): "Ricomincia la prova" azzera anche la sezione ricordata dal server, cosi' un ricarica
+     della pagina riporta dove si e' davvero (prima tornava all'ultima sezione raggiunta) -->
 <!-- profilo-famiglia.html v2.6 - P119b (Ez 29.11.26): "Ricomincia la prova" riparte dalla sezione 1 (prima tornava all'ultima),
      con le risposte gia' date pre-compilate (si possono cambiare) -->
 <!-- profilo-famiglia.html v2.5 - P119 (Ez 29.11.26): link di prova dell'admin (t=prova....): fascia "MODALITA' PROVA" e, all'invio,
@@ -398,7 +400,10 @@
     Object.keys(salvato).filter(function (k) { return k.charAt(0) === '_'; }).forEach(function (k) { riga(k, fmt(salvato[k]), true); });
     box.appendChild(t);
     var b = el('button', { testo: '↻ Ricomincia la prova' }); b.className = 'btn-avanti'; b.style.cssText = 'margin-top:14px;width:100%';
-    b.addEventListener('click', function () { location.hash = 'da-capo'; location.reload(); }); // Ez 29.11.26 P119b: riparte dalla sezione 1
+    b.addEventListener('click', function () { // Ez 29.11.26 P119b: riparte dalla sezione 1; P119c: lo ricorda anche il server (sezione 0)
+      var vai = function () { location.hash = 'da-capo'; location.reload(); };
+      salva(0).then(vai, vai);
+    });
     box.appendChild(b);
     app.appendChild(box);
   }
