@@ -30,7 +30,7 @@
   {"nome": "In's Mercato", "gruppo": "Pam Panorama", "tipo": ["discount"], "regioni": ["Abruzzo","Emilia-Romagna","Friuli-Venezia Giulia","Lazio","Liguria","Lombardia","Marche","Piemonte","Toscana","Trentino-Alto Adige","Umbria","Valle d'Aosta","Veneto"]},
   {"nome": "Todis", "gruppo": "Todis", "tipo": ["discount"], "regioni": ["Lazio","Campania","Abruzzo","Toscana","Umbria","Molise","Puglia","Marche"]},
   {"nome": "Risparmio Casa", "gruppo": "Risparmio Casa", "tipo": ["discount"], "regioni": ["Lazio","Abruzzo","Marche","Umbria","Toscana","Molise","Campania"]},
-  {"nome": "Prix Quality", "gruppo": "Prix", "tipo": ["discount"], "regioni": ["Lombardia","Veneto","Emilia-Romagna","Friuli-Venezia Giulia","Trentino-Alto Adige"]},
+  {"nome": "Prix", "gruppo": "Prix", "tipo": ["discount"], "note": "ex Prix Quality; nome come in admin > Insegne (P120a, Ez 30.11.26)", "regioni": ["Lombardia","Veneto","Emilia-Romagna","Friuli-Venezia Giulia","Trentino-Alto Adige"]},
   {"nome": "Tuodì", "gruppo": "Tuodì", "tipo": ["super","discount"], "regioni": ["Lazio"]},
 
   {"nome": "Pam", "gruppo": "Pam Panorama", "tipo": ["super"], "regioni": ["Emilia-Romagna","Lazio","Liguria","Lombardia","Marche","Piemonte","Toscana","Veneto"]},
