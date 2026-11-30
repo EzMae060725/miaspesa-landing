@@ -1,4 +1,7 @@
 <!DOCTYPE html>
+<!-- candidatura.html - P121a (Ez 30.11.26, approvato da Ezio il 29-30/11/2026): QB 2.2. Dopo "Il negozio e'..." la domanda "Qual e' il
+     supermercato piu' vicino a casa tua?" (insegne dell'elenco del modulo della tua regione, tutti i tipi tranne online e ingrosso,
+     oppure scritta a mano), solo se la risposta non e' "E' il piu' vicino a casa" (in quel caso il server usa il negozio principale) -->
 <!-- candidatura.html - P120b (Ez 30.11.26): insegne del passo 3 dall'elenco gestito da admin (/api/sito/insegne), con il file
      data/insegne-gdo-italia.json come riserva; accettati anche gli altri nomi (alias) e corretti nel nome ufficiale -->
 <!-- candidatura.html - P119c (Ez 30.11.26): modalita' PROVA dall'admin (?prova=<token>, riquadro "🧪 Prova i questionari", approvato da
@@ -496,7 +499,7 @@
       </div>
       <div class="field">
         <label>Il negozio è... <span class="opt">(opz.)</span></label>
-        <select id="posizioneNegozio">
+        <select id="posizioneNegozio" onchange="onPosizioneNegozio()">
           <option value="">Seleziona...</option>
           <option value="piu_vicino">È il più vicino a casa</option>
           <option value="vicino_non_piu">Vicino a casa, ma non il più vicino</option>
@@ -505,6 +508,14 @@
           <option value="altra">Altra situazione</option>
         </select>
       </div>
+    </div>
+
+    <!-- Ez 30.11.26 P121a - supermercato piu' vicino a casa (QB 2.2) -->
+    <div class="field" id="f-supVicino" style="display:none">
+      <label>Qual è il supermercato più vicino a casa tua? <span class="opt">(opz.)</span></label>
+      <input type="text" id="supermercatoVicino" placeholder="Inizia a digitare l'insegna..." list="insegne-vicino-list" autocomplete="off" maxlength="80" oninput="onSupVicinoInput()">
+      <datalist id="insegne-vicino-list"></datalist>
+      <div style="font-size:.8rem;color:#6b7280;margin-top:4px">Anche se non ci fai la spesa. Se non è in elenco, scrivi il nome.</div>
     </div>
 
     <div class="grid2">
@@ -943,6 +954,34 @@ function onTipologiaChange() {
   });
 }
 
+// Ez 30.11.26 P121a - "Qual e' il supermercato piu' vicino a casa tua?": solo se il negozio abituale non e' il piu' vicino
+var SUP_VICINO_TIPI_NO = ['online', 'cashcarry']; // tipi di insegna che non sono un negozio vicino a casa
+function onPosizioneNegozio() {
+  var v = document.getElementById('posizioneNegozio').value;
+  var f = document.getElementById('f-supVicino');
+  if (!v || v === 'piu_vicino') { f.style.display = 'none'; return; }
+  f.style.display = 'block';
+  loadInsegneData().then(function (data) {
+    var regione = document.getElementById('regione').value;
+    var rc = (regione === 'VdA') ? "Valle d'Aosta" : regione;
+    var elenco = (data || []).filter(function (ins) {
+      if (!ins || ins.nome === 'Altro') return false;
+      if ((ins.tipo || []).length && (ins.tipo || []).every(function (t) { return SUP_VICINO_TIPI_NO.indexOf(t) >= 0; })) return false;
+      return !rc || (ins.regioni || []).indexOf(rc) >= 0;
+    }).sort(function (a, b) { return a.nome.localeCompare(b.nome); });
+    var dl = document.getElementById('insegne-vicino-list');
+    dl.innerHTML = '';
+    elenco.forEach(function (ins) { var o = document.createElement('option'); o.value = ins.nome; dl.appendChild(o); });
+  });
+}
+function onSupVicinoInput() {
+  var el = document.getElementById('supermercatoVicino');
+  var vv = el.value.trim().toLowerCase();
+  if (!vv || !INSEGNE_DATA) return;
+  var m = INSEGNE_DATA.find(function (ins) { return ins.nome.toLowerCase() === vv || (ins.alias || []).some(function (a) { return String(a).toLowerCase() === vv; }); });
+  if (m && m.nome !== 'Altro' && el.value !== m.nome) el.value = m.nome; // altro nome -> nome ufficiale
+}
+
 function onInsegnaInput() {
   var v = document.getElementById('supermercato').value.trim();
   clearErr('supermercato');
@@ -1216,6 +1255,7 @@ var PROVINCE = {
 };
 
 document.getElementById('regione').addEventListener('change', function() {
+  try { if (document.getElementById('f-supVicino').style.display === 'block') onPosizioneNegozio(); } catch (e) {} // P121a
   var sel = document.getElementById('provincia');
   sel.innerHTML = '<option value="">Seleziona...</option>';
   var prov = PROVINCE[this.value] || [];
@@ -1452,7 +1492,7 @@ var _origGoStep = window.goStep;
 
 <script>
 // Ez 14.11.26 P60 - versione del modulo di candidatura (questionario breve): si cambia a ogni modifica del modulo
-const QB_VERSIONE = '2.1'; // P114
+const QB_VERSIONE = '2.2'; // P121a (prima 2.1, P114)
 document.getElementById('versioneModulo').textContent = 'QB v' + QB_VERSIONE;
 const API = 'https://panel-scontrini-production.up.railway.app';
 // Ez 27.11.26 P112 - codice del link di invito: ?invito=CODICE (campagne, prove) altrimenti il link del sito
@@ -1706,6 +1746,7 @@ async function invia() {
     frequenzaSpesa: document.getElementById('frequenzaSpesa').value,
     tipoNegozio: document.getElementById('tipoNegozio').value,
     posizioneNegozio: document.getElementById('posizioneNegozio').value,
+    supermercatoVicino: document.getElementById('posizioneNegozio').value && document.getElementById('posizioneNegozio').value !== 'piu_vicino' ? document.getElementById('supermercatoVicino').value.trim() : '', // P121a
     acquistiOnline: document.getElementById('acquistiOnline').value,
     alimentariOnline: document.getElementById('alimentariOnline').value,
     note: document.getElementById('note').value.trim(),
@@ -1856,6 +1897,7 @@ function riprendiBozza() {
     try { controllaEmailConfermata(); } catch (e) {}
   }
   if (c.tipologia) { metti('tipologia', c.tipologia); try { onTipologiaChange(); } catch (e) {} metti('supermercato', c.supermercato); try { onInsegnaInput(); } catch (e) {} metti('insegnaSpec', c.insegnaSpec); }
+  try { onPosizioneNegozio(); } catch (e) {} // P121a: mostra il supermercato piu' vicino se serve
   var fine = function () {
     BOZZA_RIPRISTINO = false;
     var passo = Math.min(3, Math.max(1, Number(b.passo) || 1));
