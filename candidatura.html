@@ -1,4 +1,6 @@
 <!DOCTYPE html>
+<!-- candidatura.html - P120b (Ez 30.11.26): insegne del passo 3 dall'elenco gestito da admin (/api/sito/insegne), con il file
+     data/insegne-gdo-italia.json come riserva; accettati anche gli altri nomi (alias) e corretti nel nome ufficiale -->
 <!-- candidatura.html - P119c (Ez 30.11.26): modalita' PROVA dall'admin (?prova=<token>, riquadro "🧪 Prova i questionari", approvato da
      Ezio il 29/11/2026): fascia arancione, nessun controllo email gia' usata, invio a /api/prova/qb (niente si salva, nessuna email;
      nelle statistiche del sito la visita conta come prova, analytics.js 1.2); dopo l'invio l'esito che vedrebbe il candidato e il riquadro "Prova: cosa succederebbe" (esito e
@@ -847,8 +849,16 @@ var SELECTED_INSEGNA = null;
 function loadInsegneData() {
   if (INSEGNE_DATA || INSEGNE_LOADING) return Promise.resolve(INSEGNE_DATA);
   INSEGNE_LOADING = true;
-  return fetch('data/insegne-gdo-italia.json')
-    .then(function(r) { return r.json(); })
+  // Ez 30.11.26 P120b - prima l'elenco gestito da admin (server), se non risponde in 4 secondi o e' vuoto il file del sito
+  var dalFile = function() { return fetch('data/insegne-gdo-italia.json').then(function(r) { return r.json(); }); };
+  var dalServer = new Promise(function(ok, ko) {
+    var t = setTimeout(function() { ko(new Error('tempo scaduto')); }, 4000);
+    fetch(API + '/api/sito/insegne').then(function(r) { return r.json(); }).then(function(j) {
+      clearTimeout(t);
+      if (j && j.success && Array.isArray(j.data) && j.data.length > 1) ok(j.data); else ko(new Error('elenco vuoto'));
+    }).catch(function(e) { clearTimeout(t); ko(e); });
+  });
+  return dalServer.catch(function() { return dalFile(); })
     .then(function(data) {
       INSEGNE_DATA = data;
       INSEGNE_LOADING = false;
@@ -946,8 +956,9 @@ function onInsegnaInput() {
   } else {
     // Match esatto in lista
     if (INSEGNE_DATA) {
+      var vv = v.toLowerCase();
       var match = INSEGNE_DATA.find(function(ins) {
-        return ins.nome.toLowerCase() === v.toLowerCase();
+        return ins.nome.toLowerCase() === vv || (ins.alias || []).some(function(a) { return String(a).toLowerCase() === vv; }); // P120b altri nomi
       });
       if (match) {
         SELECTED_INSEGNA = match;
