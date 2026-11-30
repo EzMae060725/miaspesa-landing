@@ -1,4 +1,6 @@
 <!DOCTYPE html>
+<!-- candidatura.html - P121b (Ez 30.11.26, test BO1 di P121a): supermercato piu' vicino con "Altro (non è in elenco)" in fondo alla
+     lista e il campo "Specifica il nome del supermercato" (come per il negozio principale) -->
 <!-- candidatura.html - P121a (Ez 30.11.26, approvato da Ezio il 29-30/11/2026): QB 2.2. Dopo "Il negozio e'..." la domanda "Qual e' il
      supermercato piu' vicino a casa tua?" (insegne dell'elenco del modulo della tua regione, tutti i tipi tranne online e ingrosso,
      oppure scritta a mano), solo se la risposta non e' "E' il piu' vicino a casa" (in quel caso il server usa il negozio principale) -->
@@ -515,7 +517,11 @@
       <label>Qual è il supermercato più vicino a casa tua? <span class="opt">(opz.)</span></label>
       <input type="text" id="supermercatoVicino" placeholder="Inizia a digitare l'insegna..." list="insegne-vicino-list" autocomplete="off" maxlength="80" oninput="onSupVicinoInput()">
       <datalist id="insegne-vicino-list"></datalist>
-      <div style="font-size:.8rem;color:#6b7280;margin-top:4px">Anche se non ci fai la spesa. Se non è in elenco, scrivi il nome.</div>
+      <div style="font-size:.8rem;color:#6b7280;margin-top:4px">Anche se non ci fai la spesa. Se non è in elenco, scegli "Altro (non è in elenco)".</div>
+    </div>
+    <div class="field" id="f-supVicinoSpec" style="display:none">
+      <label>Specifica il nome del supermercato <span class="opt">(opz.)</span></label>
+      <input type="text" id="supermercatoVicinoSpec" placeholder="es. nome del supermercato" maxlength="80">
     </div>
 
     <div class="grid2">
@@ -959,7 +965,7 @@ var SUP_VICINO_TIPI_NO = ['online', 'cashcarry']; // tipi di insegna che non son
 function onPosizioneNegozio() {
   var v = document.getElementById('posizioneNegozio').value;
   var f = document.getElementById('f-supVicino');
-  if (!v || v === 'piu_vicino') { f.style.display = 'none'; return; }
+  if (!v || v === 'piu_vicino') { f.style.display = 'none'; document.getElementById('f-supVicinoSpec').style.display = 'none'; return; }
   f.style.display = 'block';
   loadInsegneData().then(function (data) {
     var regione = document.getElementById('regione').value;
@@ -972,14 +978,28 @@ function onPosizioneNegozio() {
     var dl = document.getElementById('insegne-vicino-list');
     dl.innerHTML = '';
     elenco.forEach(function (ins) { var o = document.createElement('option'); o.value = ins.nome; dl.appendChild(o); });
+    var alt = document.createElement('option'); alt.value = SUP_VICINO_ALTRO; dl.appendChild(alt); // P121b
   });
+  onSupVicinoInput();
+}
+var SUP_VICINO_ALTRO = 'Altro (non è in elenco)'; // P121b
+function supVicinoValore() { // P121b: valore mandato col modulo
+  var v = document.getElementById('posizioneNegozio').value;
+  if (!v || v === 'piu_vicino') return '';
+  var x = document.getElementById('supermercatoVicino').value.trim();
+  if (x === SUP_VICINO_ALTRO || x.toLowerCase() === 'altro') return document.getElementById('supermercatoVicinoSpec').value.trim();
+  return x;
 }
 function onSupVicinoInput() {
   var el = document.getElementById('supermercatoVicino');
   var vv = el.value.trim().toLowerCase();
+  var altro = el.value.trim() === SUP_VICINO_ALTRO || vv === 'altro'; // P121b
+  var fs = document.getElementById('f-supVicinoSpec');
+  if (fs) fs.style.display = altro && document.getElementById('f-supVicino').style.display === 'block' ? 'block' : 'none';
+  if (altro) { if (el.value !== SUP_VICINO_ALTRO) el.value = SUP_VICINO_ALTRO; return; }
   if (!vv || !INSEGNE_DATA) return;
   var m = INSEGNE_DATA.find(function (ins) { return ins.nome.toLowerCase() === vv || (ins.alias || []).some(function (a) { return String(a).toLowerCase() === vv; }); });
-  if (m && m.nome !== 'Altro' && el.value !== m.nome) el.value = m.nome; // altro nome -> nome ufficiale
+  if (m && m.nome !== 'Altro' && el.value.trim() !== m.nome) el.value = m.nome; // altro nome -> nome ufficiale (P121b: senza mangiare lo spazio mentre si scrive)
 }
 
 function onInsegnaInput() {
@@ -1001,7 +1021,7 @@ function onInsegnaInput() {
       });
       if (match) {
         SELECTED_INSEGNA = match;
-        if (document.getElementById('supermercato').value !== match.nome) {
+        if (document.getElementById('supermercato').value.trim() !== match.nome) { // P121b: .trim() (prima lo spazio dopo un nome esatto spariva)
           document.getElementById('supermercato').value = match.nome;
         }
         fSpec.style.display = 'none';
@@ -1746,7 +1766,7 @@ async function invia() {
     frequenzaSpesa: document.getElementById('frequenzaSpesa').value,
     tipoNegozio: document.getElementById('tipoNegozio').value,
     posizioneNegozio: document.getElementById('posizioneNegozio').value,
-    supermercatoVicino: document.getElementById('posizioneNegozio').value && document.getElementById('posizioneNegozio').value !== 'piu_vicino' ? document.getElementById('supermercatoVicino').value.trim() : '', // P121a
+    supermercatoVicino: supVicinoValore(), // P121a; P121b "Altro" = nome scritto
     acquistiOnline: document.getElementById('acquistiOnline').value,
     alimentariOnline: document.getElementById('alimentariOnline').value,
     note: document.getElementById('note').value.trim(),
