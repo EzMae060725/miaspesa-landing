@@ -1,4 +1,7 @@
 <!DOCTYPE html>
+<!-- candidatura.html - P121c (Ez 03.12.26, approvato da Ezio il 03/12/2026): QB 2.3. Prima delle note finali "Infine: come ci hai
+     conosciuto?" (facoltativa; codici come in candidatureConfig.js conosciuto), con "Specifica" se Altro e "Vuoi dirci chi ti ha
+     invitato? (facoltativo)" se amico, parente o collega -->
 <!-- candidatura.html - P121b (Ez 30.11.26, test BO1 di P121a): supermercato piu' vicino con "Altro (non è in elenco)" in fondo alla
      lista e il campo "Specifica il nome del supermercato" (come per il negozio principale) -->
 <!-- candidatura.html - P121a (Ez 30.11.26, approvato da Ezio il 29-30/11/2026): QB 2.2. Dopo "Il negozio e'..." la domanda "Qual e' il
@@ -549,6 +552,30 @@
       </div>
     </div>
 
+    <!-- Ez 03.12.26 P121c - come ci hai conosciuto (QB 2.3) -->
+    <div class="field">
+      <label>Infine: come ci hai conosciuto? <span class="opt">(opz.)</span></label>
+      <select id="comeCiHaiConosciuto" onchange="onConosciuto()">
+        <option value="">Seleziona...</option>
+        <option value="passaparola">Me ne ha parlato un amico, un parente o un collega</option>
+        <option value="social">Social (Facebook, Instagram, TikTok…)</option>
+        <option value="google">Ricerca su Google</option>
+        <option value="chatgpt">ChatGPT o simili</option>
+        <option value="volantino">Volantino o locandina</option>
+        <option value="email">Email o messaggio ricevuto</option>
+        <option value="articolo">Articolo o altro sito</option>
+        <option value="altro">Altro (specifica)</option>
+      </select>
+    </div>
+    <div class="field" id="f-conosciutoAltro" style="display:none">
+      <label>Specifica <span class="opt">(opz.)</span></label>
+      <input type="text" id="comeCiHaiConosciutoAltro" maxlength="80" placeholder="es. radio, evento, negozio...">
+    </div>
+    <div class="field" id="f-invitatoDa" style="display:none">
+      <label>Vuoi dirci chi ti ha invitato? <span class="opt">(facoltativo)</span></label>
+      <input type="text" id="invitatoDa" maxlength="80" placeholder="es. nome e cognome">
+    </div>
+
     <div class="field">
       <label>Note <span class="opt">(opzionale)</span></label>
       <textarea id="note" rows="3" placeholder="Qualcosa che vuoi dirci..." style="resize:vertical"></textarea>
@@ -962,6 +989,12 @@ function onTipologiaChange() {
 
 // Ez 30.11.26 P121a - "Qual e' il supermercato piu' vicino a casa tua?": solo se il negozio abituale non e' il piu' vicino
 var SUP_VICINO_TIPI_NO = ['online', 'cashcarry']; // tipi di insegna che non sono un negozio vicino a casa
+// Ez 03.12.26 P121c - QB 2.3: "Specifica" solo se Altro, "chi ti ha invitato" solo se passaparola
+function onConosciuto() {
+  var v = document.getElementById('comeCiHaiConosciuto').value;
+  document.getElementById('f-conosciutoAltro').style.display = v === 'altro' ? 'block' : 'none';
+  document.getElementById('f-invitatoDa').style.display = v === 'passaparola' ? 'block' : 'none';
+}
 function onPosizioneNegozio() {
   var v = document.getElementById('posizioneNegozio').value;
   var f = document.getElementById('f-supVicino');
@@ -1512,7 +1545,7 @@ var _origGoStep = window.goStep;
 
 <script>
 // Ez 14.11.26 P60 - versione del modulo di candidatura (questionario breve): si cambia a ogni modifica del modulo
-const QB_VERSIONE = '2.2'; // P121a (prima 2.1, P114)
+const QB_VERSIONE = '2.3'; // P121c (prima 2.2, P121a)
 document.getElementById('versioneModulo').textContent = 'QB v' + QB_VERSIONE;
 const API = 'https://panel-scontrini-production.up.railway.app';
 // Ez 27.11.26 P112 - codice del link di invito: ?invito=CODICE (campagne, prove) altrimenti il link del sito
@@ -1769,6 +1802,9 @@ async function invia() {
     supermercatoVicino: supVicinoValore(), // P121a; P121b "Altro" = nome scritto
     acquistiOnline: document.getElementById('acquistiOnline').value,
     alimentariOnline: document.getElementById('alimentariOnline').value,
+    comeCiHaiConosciuto: document.getElementById('comeCiHaiConosciuto').value || null, // Ez 03.12.26 P121c QB 2.3
+    comeCiHaiConosciutoAltro: document.getElementById('comeCiHaiConosciuto').value === 'altro' ? document.getElementById('comeCiHaiConosciutoAltro').value.trim() : null,
+    invitatoDa: document.getElementById('comeCiHaiConosciuto').value === 'passaparola' ? document.getElementById('invitatoDa').value.trim() : null,
     note: document.getElementById('note').value.trim(),
     telefonoTipo: (document.querySelector('input[name="telefonoTipo"]:checked') || {}).value || '', // Ez 05.11.26 P25
     cap: document.getElementById('cap').value.trim(),
@@ -1918,6 +1954,7 @@ function riprendiBozza() {
   }
   if (c.tipologia) { metti('tipologia', c.tipologia); try { onTipologiaChange(); } catch (e) {} metti('supermercato', c.supermercato); try { onInsegnaInput(); } catch (e) {} metti('insegnaSpec', c.insegnaSpec); }
   try { onPosizioneNegozio(); } catch (e) {} // P121a: mostra il supermercato piu' vicino se serve
+  try { onConosciuto(); } catch (e) {} // P121c: mostra Specifica / chi ti ha invitato se serve
   var fine = function () {
     BOZZA_RIPRISTINO = false;
     var passo = Math.min(3, Math.max(1, Number(b.passo) || 1));
