@@ -1,4 +1,6 @@
 <!DOCTYPE html>
+<!-- candidatura.html - P142 (Ez 07.12.26, approvato da Ezio il 06/12/2026): fascia della prova con il questionario e la versione
+     ("🧪 PROVA · Stai provando il questionario BREVE (candidatura) · QB v2.3 · ..."). Il modulo non cambia: QB_VERSIONE resta -->
 <!-- candidatura.html - P121c (Ez 03.12.26, approvato da Ezio il 03/12/2026): QB 2.3. Prima delle note finali "Infine: come ci hai
      conosciuto?" (facoltativa; codici come in candidatureConfig.js conosciuto), con "Specifica" se Altro e "Vuoi dirci chi ti ha
      invitato? (facoltativo)" se amico, parente o collega -->
@@ -1556,7 +1558,7 @@ if (PROVA_T) {
     var f = document.createElement('div'), nv = document.querySelector('nav'), h = nv ? nv.getBoundingClientRect().height : 0;
     f.id = 'fasciaProva';
     f.style.cssText = 'position:fixed;left:0;right:0;top:' + h + 'px;z-index:99;background:#d97706;color:#fff;text-align:center;font-weight:700;font-size:0.85rem;padding:8px 12px;box-shadow:0 2px 6px rgba(0,0,0,.15)';
-    f.textContent = '🧪 PROVA — niente si salva, nessuna email · 2 ore';
+    f.textContent = '🧪 PROVA · Stai provando il questionario BREVE (candidatura) · QB v' + QB_VERSIONE + ' · niente si salva, nessuna email · link valido 2 ore'; // P142
     document.body.appendChild(f);
     var pt = parseFloat(getComputedStyle(document.body).paddingTop) || 0; document.body.style.paddingTop = (pt + f.getBoundingClientRect().height) + 'px';
   });

@@ -1,4 +1,7 @@
 <!DOCTYPE html>
+<!-- profilo-famiglia.html v2.9 - P142 (Ez 07.12.26, QF v13.2 approvato da Ezio il 06/12/2026): la fascia della prova dal server, con
+     versione e progetto ("🧪 PROVA · Stai provando il questionario COMPLETO (FULL) · QF v13.2 · <progetto> · ..."); se va a capo
+     la pagina scende quanto serve -->
 <!-- profilo-famiglia.html v2.8 - P132 (Ez 06.12.26, QF v13): tipo "per_ogni" (per ogni reparto scelto in QP_PANIERE: negozio
      dall'elenco delle insegne o motivo da un elenco; stesse regole del server) e "al massimo N" nelle domande a piu' risposte -->
 <!-- profilo-famiglia.html v2.7 - P119c (Ez 30.11.26): "Ricomincia la prova" azzera anche la sezione ricordata dal server, cosi' un ricarica
@@ -851,7 +854,7 @@
         var f = document.createElement('div');
         f.id = 'fasciaProva'; var nv = document.querySelector('nav'); var h = nv ? nv.getBoundingClientRect().height : 0;
         f.style.cssText = 'position:fixed;left:0;right:0;top:' + h + 'px;z-index:99;background:#d97706;color:#fff;text-align:center;font-weight:700;font-size:0.85rem;padding:8px 12px;box-shadow:0 2px 6px rgba(0,0,0,.15)';
-        f.textContent = '🧪 PROVA — non si salva niente · link valido 2 ore';
+        f.textContent = d.data.fascia || '🧪 PROVA · Stai provando il questionario COMPLETO (FULL) · non si salva niente · link valido 2 ore'; // P142
         document.body.appendChild(f);
         var pt = parseFloat(getComputedStyle(document.body).paddingTop) || 0; document.body.style.paddingTop = (pt + f.getBoundingClientRect().height) + 'px';
       }
