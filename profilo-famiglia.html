@@ -1,4 +1,6 @@
 <!DOCTYPE html>
+<!-- profilo-famiglia.html v2.8 - P132 (Ez 06.12.26, QF v13): tipo "per_ogni" (per ogni reparto scelto in QP_PANIERE: negozio
+     dall'elenco delle insegne o motivo da un elenco; stesse regole del server) e "al massimo N" nelle domande a piu' risposte -->
 <!-- profilo-famiglia.html v2.7 - P119c (Ez 30.11.26): "Ricomincia la prova" azzera anche la sezione ricordata dal server, cosi' un ricarica
      della pagina riporta dove si e' davvero (prima tornava all'ultima sezione raggiunta) -->
 <!-- profilo-famiglia.html v2.6 - P119b (Ez 29.11.26): "Ricomincia la prova" riparte dalla sezione 1 (prima tornava all'ultima),
@@ -428,6 +430,13 @@
   var NESSUNO = '__nessuno__';
   function testiPieni(v) { return Array.isArray(v) ? v.map(function (x) { return String(x == null ? '' : x).trim(); }).filter(Boolean) : []; }
   function tuttiNumeri(arr) { return (arr || []).length > 0 && arr.every(function (r) { return /^\d{1,2}$/.test(String(r.t)); }); }
+  // Ez 06.12.26 P132 - voci di "per ogni": le risposte scelte nella domanda collegata, nell'ordine dell'elenco, al massimo max
+  function vociPerOgni(d) {
+    var c = d.campi || {}, scelte = S.risposte[c.da];
+    if (!Array.isArray(scelte)) return [];
+    var sc = scelte.map(String);
+    return (Array.isArray(c.items) ? c.items : []).filter(function (f) { return sc.indexOf(String(f.v)) >= 0; }).slice(0, Number(c.max) || 3);
+  }
   function aspettiPeggio(d) {
     var c = d.campi || {}, giudizi = S.risposte[c.da];
     if (!giudizi || typeof giudizi !== 'object') return [];
@@ -459,7 +468,7 @@
           var i = a.indexOf(r.v);
           if (i >= 0) a.splice(i, 1);
           else if (r.esclusiva) a = [r.v];
-          else { a = a.filter(function (x) { return escl.indexOf(x) < 0; }); a.push(r.v); }
+          else { a = a.filter(function (x) { return escl.indexOf(x) < 0; }); if (d.massimo && a.length >= d.massimo) return; a.push(r.v); } // P132: al massimo N
           S.risposte[d.codice] = a;
         } else S.risposte[d.codice] = r.v;
         disegna();
@@ -641,12 +650,12 @@
     return box;
   }
   // Ez 14.11.26 P67 - per ogni aspetto giudicato peggio: quale supermercato e' migliore (lista delle insegne, altro, nessuno)
-  function campoMiglioreDi(d) {
+  function campoMiglioreDi(d, vociDate) { // P132: vociDate = voci di "per ogni" (altrimenti gli aspetti giudicati peggio)
     var c = d.campi || {};
     var nomi = (S.dati.insegne || []).map(function (n) { return { v: n, t: n }; });
     var box = el('div');
     S.altro = S.altro || {};
-    aspettiPeggio(d).forEach(function (f, i) {
+    (vociDate || aspettiPeggio(d)).forEach(function (f, i) {
       var val = S.risposte[d.codice] && typeof S.risposte[d.codice] === 'object' && !Array.isArray(S.risposte[d.codice]) ? S.risposte[d.codice] : {};
       var x = val[f.v], chiave = d.codice + '|' + f.v;
       var nota = x === NESSUNO || nomi.some(function (r) { return r.v === x; });
@@ -665,6 +674,22 @@
         t.addEventListener('change', function () { var n = nomi.filter(function (r) { return normNome(r.v) === normNome(t.value); })[0]; if (n) { metti(n.v); S.altro[chiave] = false; disegna(); } });
         riga.appendChild(t);
       }
+      box.appendChild(riga);
+    });
+    return box;
+  }
+
+  // Ez 06.12.26 P132 - "per ogni": per ogni voce scelta un negozio (lista 'insegne') o una risposta dell'elenco
+  function campoPerOgni(d) {
+    var c = d.campi || {}, voci = vociPerOgni(d);
+    if (c.lista === 'insegne') return campoMiglioreDi(d, voci);
+    var box = el('div');
+    voci.forEach(function (f) {
+      var val = S.risposte[d.codice] && typeof S.risposte[d.codice] === 'object' && !Array.isArray(S.risposte[d.codice]) ? S.risposte[d.codice] : {};
+      var riga = el('div', { classe: 'scala-item' });
+      riga.appendChild(el('div', { classe: 'scala-frase', testo: f.t }));
+      riga.appendChild(tendina(null, c.risposte || [], val[f.v] || '', function (y) {
+        var o = Object.assign({}, S.risposte[d.codice] && typeof S.risposte[d.codice] === 'object' ? S.risposte[d.codice] : {}); o[f.v] = y; S.risposte[d.codice] = o; }));
       box.appendChild(riga);
     });
     return box;
@@ -699,6 +724,7 @@
       case 'scala_item': return campoScala(d);
       case 'testi_brevi': return campoTestiBrevi(d); // P67
       case 'migliore_per': return campoMiglioreDi(d); // P67
+      case 'per_ogni': return campoPerOgni(d); // P132
       case 'spunta': {
         var c = el('input', { type: 'checkbox' }); c.checked = v === true;
         c.addEventListener('change', function () { S.risposte[d.codice] = c.checked; });
@@ -728,6 +754,7 @@
     if (d.tipo === 'scala_item') return scalaIncompleta(d);
     if (d.tipo === 'testi_brevi') { var c = d.campi || {}; if (Array.isArray(v) && v.length === 1 && v[0] === NESSUNO) return !c.nessuno; return testiPieni(v).length < Math.max(1, Number(c.min) || 1); } // P67
     if (d.tipo === 'migliore_per') { var o = v && typeof v === 'object' ? v : {}; return aspettiPeggio(d).some(function (f) { return vuota(o[f.v]); }); } // P67
+    if (d.tipo === 'per_ogni') { var o2 = v && typeof v === 'object' ? v : {}; return vociPerOgni(d).some(function (f) { return vuota(o2[f.v]); }); } // P132
     return vuota(v);
   }
 
@@ -748,7 +775,7 @@
       if (d.tipo !== 'spunta') q.appendChild(el('div', { classe: 'q-testo' }, [testoConRisposte(d.testo), d.obbligatorio ? '' : el('span', { classe: 'opt', testo: /facoltativ/i.test(d.testo) ? '' : ' (facoltativa)' })]));
       q.appendChild(campo(d));
       (attenzioni || []).filter(function (p) { return p.sotto === d.codice; }).forEach(function (p) { q.appendChild(el('div', { classe: 'attenzione', testo: '⚠️ ' + p.testo })); }); // P47c
-      q.appendChild(el('div', { classe: 'q-err', testo: d.tipo === 'anno' ? 'Indica un anno valido' : d.tipo === 'righe_persone' ? 'Indica fascia d\'età e genere di ogni persona' : d.tipo === 'scala_item' ? 'Rispondi per ogni frase' : d.tipo === 'testi_brevi' ? 'Scrivi almeno una risposta' + ((d.campi || {}).nessuno ? ' o tocca "' + d.campi.nessuno + '"' : '') : d.tipo === 'migliore_per' ? 'Rispondi per ogni aspetto' : 'Risposta obbligatoria' })); // P67
+      q.appendChild(el('div', { classe: 'q-err', testo: d.tipo === 'anno' ? 'Indica un anno valido' : d.tipo === 'righe_persone' ? 'Indica fascia d\'età e genere di ogni persona' : d.tipo === 'scala_item' ? 'Rispondi per ogni frase' : d.tipo === 'testi_brevi' ? 'Scrivi almeno una risposta' + ((d.campi || {}).nessuno ? ' o tocca "' + d.campi.nessuno + '"' : '') : d.tipo === 'migliore_per' ? 'Rispondi per ogni aspetto' : d.tipo === 'per_ogni' ? 'Rispondi per ogni voce' : 'Risposta obbligatoria' })); // P67
       app.appendChild(q);
       if (errori && errori.indexOf(d.codice) >= 0 && d.tipo === 'scala_item') {
         var vv = S.risposte[d.codice] || {};
