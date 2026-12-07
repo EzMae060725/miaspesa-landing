@@ -1,4 +1,7 @@
 <!DOCTYPE html>
+<!-- candidatura.html - P143 (Ez 08.12.26, approvato da Ezio il 07/12/2026): QB 2.4 = blocco "Pubblicita' e volantini" in fondo al
+     passo 3 (prima di "come ci hai conosciuto"): pubblicita' ricordata, volantini nella cassetta, online, frequenza di lettura, offerte
+     migliori (solo se li legge). Tutto facoltativo. QB_VERSIONE 2.4 -->
 <!-- candidatura.html - P142 (Ez 07.12.26, approvato da Ezio il 06/12/2026): fascia della prova con il questionario e la versione
      ("🧪 PROVA · Stai provando il questionario BREVE (candidatura) · QB v2.3 · ..."). Il modulo non cambia: QB_VERSIONE resta -->
 <!-- candidatura.html - P121c (Ez 03.12.26, approvato da Ezio il 03/12/2026): QB 2.3. Prima delle note finali "Infine: come ci hai
@@ -198,6 +201,16 @@
     border-radius: 50%; animation: spin 0.6s linear infinite;
   }
   @keyframes spin { to { transform: rotate(360deg); } }
+  /* Ez 08.12.26 P143 - QB 2.4 "Pubblicita' e volantini" */
+  .qbv-blocco { border-top: 1px dashed #d9d6f2; margin-top: 10px; padding-top: 12px; }
+  .qbv-titolo { font-weight: 800; color: var(--viola); font-size: 0.95rem; margin-bottom: 10px; }
+  .qbv-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .qbv-chip { border: 1.5px solid #d1d5db; background: #fff; color: #374151; border-radius: 999px; padding: 6px 11px; font-size: 0.8rem; font-weight: 600; cursor: pointer; font-family: inherit; }
+  .qbv-chip.on { border-color: var(--viola); background: #ede9fe; color: var(--viola); }
+  .qbv-chip.altra { border-style: dashed; }
+  .qbv-altra { display: none; gap: 6px; margin-top: 8px; width: 100%; }
+  .qbv-altra input { flex: 1; }
+  .qbv-altra button { border: none; background: var(--viola); color: #fff; border-radius: 8px; padding: 0 14px; font-weight: 700; cursor: pointer; font-family: inherit; }
 </style>
 </head>
 <body>
@@ -551,6 +564,41 @@
           <option value="raramente">Molto raramente</option>
           <option value="mai">Mai</option>
         </select>
+      </div>
+    </div>
+
+    <!-- Ez 08.12.26 P143 - QB 2.4 "Pubblicita' e volantini" (approvato da Ezio il 07/12/2026): tutto facoltativo; testi e codici
+         anche in backend candidatureConfig.js -> volantini (se si cambiano qui, anche li') -->
+    <div class="qbv-blocco" id="qbv-blocco">
+      <div class="qbv-titolo">📣 Pubblicità e volantini <span class="opt">(facoltativo · meno di un minuto)</span></div>
+      <div class="field">
+        <label>Di quali insegne hai visto o sentito la pubblicità di recente? <span class="opt">(anche più di una)</span></label>
+        <div class="qbv-chips" data-qbv="qbPubblicita" data-nessuna="Nessuna / non ricordo"></div>
+        <input type="hidden" id="qbPubblicita">
+      </div>
+      <div class="field">
+        <label>Nella tua cassetta della posta arrivano volantini di quali insegne? <span class="opt">(anche più di una)</span></label>
+        <div class="qbv-chips" data-qbv="qbVolantiniPosta" data-nessuna="Nessuno"></div>
+        <input type="hidden" id="qbVolantiniPosta">
+      </div>
+      <div class="field">
+        <label>E online, dove guardi volantini e offerte? <span class="opt">(anche più di una)</span></label>
+        <div class="qbv-chips" data-qbv-codici="qbVolantiniOnline"></div>
+        <input type="hidden" id="qbVolantiniOnline">
+      </div>
+      <div class="field">
+        <label>Quanto spesso leggi i volantini (carta o online)? <span class="opt">(opz.)</span></label>
+        <select id="qbVolantiniFreq" onchange="qbvOfferte()">
+          <option value="">Seleziona...</option>
+          <option value="ogni_settimana">Ogni settimana</option>
+          <option value="2_3_mese">2-3 volte al mese</option>
+          <option value="raramente">Raramente</option>
+          <option value="mai">Mai</option>
+        </select>
+      </div>
+      <div class="field" id="f-qbOfferte" style="display:none">
+        <label>Secondo te quale insegna ha le offerte migliori? <span class="opt">(opz.)</span></label>
+        <select id="qbOfferteMigliori"><option value="">Seleziona...</option></select>
       </div>
     </div>
 
@@ -991,6 +1039,101 @@ function onTipologiaChange() {
 
 // Ez 30.11.26 P121a - "Qual e' il supermercato piu' vicino a casa tua?": solo se il negozio abituale non e' il piu' vicino
 var SUP_VICINO_TIPI_NO = ['online', 'cashcarry']; // tipi di insegna che non sono un negozio vicino a casa
+
+// ================================================================ Ez 08.12.26 P143 - QB 2.4 "Pubblicita' e volantini"
+// Insegne: le principali della regione come pulsanti (QBV.principali, in quest'ordine, al massimo QBV.maxPrincipali) + "Altra
+// insegna" (dall'elenco del modulo della regione, o scritta); "Nessuna / Nessuno" esclude le altre. Valori in campi nascosti
+// (JSON) cosi' le risposte riprese ("Abbiamo ripreso le risposte") tornano.
+var QBV = {
+  principali: ['Esselunga', 'Conad', 'Coop', 'Carrefour', 'Lidl', 'Eurospin', 'MD', 'Penny Market', 'Aldi', 'Despar', 'Pam', 'Bennet',
+    'Famila', 'Crai', 'Sigma', 'Decò', 'Todis', 'Iper La Grande I', 'Il Gigante', 'Tigros', 'Iperal', 'Unes', 'Italmark', 'Prix', 'Tuodì', 'Risparmio Casa', 'Interspar', 'Eurospar'],
+  maxPrincipali: 14,
+  tipi: ['iper', 'super', 'discount', 'superette'],
+  online: [['app_insegna', "App dell'insegna"], ['sito_insegna', "Sito dell'insegna"], ['email', 'Email o newsletter'], ['whatsapp', 'WhatsApp o Telegram'],
+    ['app_volantini', 'App di volantini (es. DoveConviene, PromoQui)'], ['social', 'Social (Facebook, Instagram…)'], ['nessuno', 'Nessuno']],
+  massimo: 20, nonSaprei: 'Non saprei'
+};
+function qbvLeggi(id) { try { var v = JSON.parse(document.getElementById(id).value || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } }
+function qbvScrivi(id, l) { var el = document.getElementById(id); el.value = l.length ? JSON.stringify(l) : ''; el.dispatchEvent(new Event('input', { bubbles: true })); }
+function qbvInsegneRegione() {
+  var regione = document.getElementById('regione').value, rc = regione === 'VdA' ? "Valle d'Aosta" : regione;
+  return (INSEGNE_DATA || []).filter(function (x) {
+    return x.nome !== 'Altro' && x.tipo.some(function (t) { return QBV.tipi.indexOf(t) >= 0; }) && (!regione || x.regioni.indexOf(rc) >= 0);
+  }).map(function (x) { return x.nome; });
+}
+function qbvPrincipali() {
+  var reg = qbvInsegneRegione();
+  var l = QBV.principali.filter(function (n) { return reg.indexOf(n) >= 0; });
+  if (!reg.length) l = QBV.principali.slice();
+  return l.slice(0, QBV.maxPrincipali);
+}
+function qbvDisegna(box) {
+  var id = box.getAttribute('data-qbv'), nessuna = box.getAttribute('data-nessuna'), sel = qbvLeggi(id);
+  var nomi = qbvPrincipali();
+  sel.forEach(function (n) { if (n !== 'nessuna' && nomi.indexOf(n) < 0) nomi.push(n); }); // le "altre" scelte restano come pulsanti
+  var h = '';
+  nomi.forEach(function (n) { h += '<button type="button" class="qbv-chip' + (sel.indexOf(n) >= 0 ? ' on' : '') + '" data-v="' + n.replace(/"/g, '&quot;') + '">' + n.replace(/</g, '&lt;') + '</button>'; });
+  h += '<button type="button" class="qbv-chip altra" data-altra="1">➕ Altra insegna</button>';
+  h += '<button type="button" class="qbv-chip' + (sel.indexOf('nessuna') >= 0 ? ' on' : '') + '" data-v="nessuna">' + nessuna + '</button>';
+  h += '<div class="qbv-altra"><input type="text" maxlength="60" placeholder="Scrivi l\'insegna..." list="qbv-list-' + id + '"><datalist id="qbv-list-' + id + '"></datalist><button type="button">Aggiungi</button></div>';
+  box.innerHTML = h;
+  var dl = box.querySelector('datalist');
+  qbvInsegneRegione().sort().forEach(function (n) { var o = document.createElement('option'); o.value = n; dl.appendChild(o); });
+}
+function qbvDisegnaCodici(box) {
+  var id = box.getAttribute('data-qbv-codici'), sel = qbvLeggi(id), h = '';
+  QBV.online.forEach(function (o) { h += '<button type="button" class="qbv-chip' + (sel.indexOf(o[0]) >= 0 ? ' on' : '') + '" data-v="' + o[0] + '">' + o[1] + '</button>'; });
+  box.innerHTML = h;
+}
+function qbvRender() {
+  if (!document.getElementById('qbv-blocco')) return;
+  var fai = function () {
+    document.querySelectorAll('[data-qbv]').forEach(qbvDisegna);
+    document.querySelectorAll('[data-qbv-codici]').forEach(qbvDisegnaCodici);
+    qbvOfferte();
+  };
+  if (INSEGNE_DATA) fai(); else loadInsegneData().then(fai).catch(fai);
+}
+function qbvOfferte() {
+  var f = document.getElementById('qbVolantiniFreq').value, box = document.getElementById('f-qbOfferte'), s = document.getElementById('qbOfferteMigliori');
+  var mostra = !!f && f !== 'mai';
+  box.style.display = mostra ? 'block' : 'none';
+  var prima = s.value || s.getAttribute('data-ripresa') || '';
+  var nomi = [];
+  qbvLeggi('qbVolantiniPosta').concat(qbvLeggi('qbPubblicita')).concat(qbvPrincipali()).forEach(function (n) { if (n !== 'nessuna' && nomi.indexOf(n) < 0) nomi.push(n); });
+  if (prima && prima !== 'non_so' && nomi.indexOf(prima) < 0) nomi.push(prima);
+  var h = '<option value="">Seleziona...</option>';
+  nomi.forEach(function (n) { h += '<option>' + n.replace(/</g, '&lt;') + '</option>'; });
+  h += '<option value="non_so">' + QBV.nonSaprei + '</option>';
+  s.innerHTML = h; s.value = prima; s.removeAttribute('data-ripresa');
+  if (!mostra && s.value) { s.value = ''; }
+}
+document.addEventListener('click', function (e) {
+  var b = e.target && e.target.closest ? e.target.closest('.qbv-chip, .qbv-altra button') : null;
+  if (!b) return;
+  var box = b.closest('[data-qbv], [data-qbv-codici]'); if (!box) return;
+  e.preventDefault();
+  var codici = box.hasAttribute('data-qbv-codici'), id = box.getAttribute(codici ? 'data-qbv-codici' : 'data-qbv'), sel = qbvLeggi(id);
+  if (b.getAttribute('data-altra')) { var a = box.querySelector('.qbv-altra'); a.style.display = 'flex'; a.querySelector('input').focus(); return; }
+  if (b.parentNode.classList.contains('qbv-altra')) {
+    var inp = b.parentNode.querySelector('input'), n = inp.value.replace(/\s+/g, ' ').trim();
+    if (n.length < 2) return;
+    sel = sel.filter(function (x) { return x !== 'nessuna'; }); if (sel.indexOf(n) < 0 && sel.length < QBV.massimo) sel.push(n);
+    qbvScrivi(id, sel); qbvDisegna(box); qbvOfferte(); return;
+  }
+  var v = b.getAttribute('data-v'), esclusiva = codici ? v === 'nessuno' : v === 'nessuna';
+  if (sel.indexOf(v) >= 0) sel = sel.filter(function (x) { return x !== v; });
+  else if (esclusiva) sel = [v];
+  else { sel = sel.filter(function (x) { return x !== (codici ? 'nessuno' : 'nessuna'); }); if (sel.length < QBV.massimo) sel.push(v); }
+  qbvScrivi(id, sel);
+  if (codici) qbvDisegnaCodici(box); else qbvDisegna(box);
+  qbvOfferte();
+});
+document.addEventListener('keydown', function (e) {
+  if (e.key === 'Enter' && e.target && e.target.closest && e.target.closest('.qbv-altra')) { e.preventDefault(); e.target.closest('.qbv-altra').querySelector('button').click(); }
+});
+document.addEventListener('change', function (e) { if (e.target && e.target.id === 'regione') qbvRender(); });
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', qbvRender); else qbvRender();
 // Ez 03.12.26 P121c - QB 2.3: "Specifica" solo se Altro, "chi ti ha invitato" solo se passaparola
 function onConosciuto() {
   var v = document.getElementById('comeCiHaiConosciuto').value;
@@ -1547,7 +1690,7 @@ var _origGoStep = window.goStep;
 
 <script>
 // Ez 14.11.26 P60 - versione del modulo di candidatura (questionario breve): si cambia a ogni modifica del modulo
-const QB_VERSIONE = '2.3'; // P121c (prima 2.2, P121a)
+const QB_VERSIONE = '2.4'; // P143 Pubblicita' e volantini (prima 2.3, P121c)
 document.getElementById('versioneModulo').textContent = 'QB v' + QB_VERSIONE;
 const API = 'https://panel-scontrini-production.up.railway.app';
 // Ez 27.11.26 P112 - codice del link di invito: ?invito=CODICE (campagne, prove) altrimenti il link del sito
@@ -1807,6 +1950,9 @@ async function invia() {
     comeCiHaiConosciuto: document.getElementById('comeCiHaiConosciuto').value || null, // Ez 03.12.26 P121c QB 2.3
     comeCiHaiConosciutoAltro: document.getElementById('comeCiHaiConosciuto').value === 'altro' ? document.getElementById('comeCiHaiConosciutoAltro').value.trim() : null,
     invitatoDa: document.getElementById('comeCiHaiConosciuto').value === 'passaparola' ? document.getElementById('invitatoDa').value.trim() : null,
+    qbPubblicita: qbvLeggi('qbPubblicita'), qbVolantiniPosta: qbvLeggi('qbVolantiniPosta'), qbVolantiniOnline: qbvLeggi('qbVolantiniOnline'), // Ez 08.12.26 P143 QB 2.4
+    qbVolantiniFreq: document.getElementById('qbVolantiniFreq').value || null,
+    qbOfferteMigliori: document.getElementById('qbVolantiniFreq').value && document.getElementById('qbVolantiniFreq').value !== 'mai' ? (document.getElementById('qbOfferteMigliori').value || null) : null,
     note: document.getElementById('note').value.trim(),
     telefonoTipo: (document.querySelector('input[name="telefonoTipo"]:checked') || {}).value || '', // Ez 05.11.26 P25
     cap: document.getElementById('cap').value.trim(),
@@ -1957,6 +2103,7 @@ function riprendiBozza() {
   if (c.tipologia) { metti('tipologia', c.tipologia); try { onTipologiaChange(); } catch (e) {} metti('supermercato', c.supermercato); try { onInsegnaInput(); } catch (e) {} metti('insegnaSpec', c.insegnaSpec); }
   try { onPosizioneNegozio(); } catch (e) {} // P121a: mostra il supermercato piu' vicino se serve
   try { onConosciuto(); } catch (e) {} // P121c: mostra Specifica / chi ti ha invitato se serve
+  try { if (c.qbOfferteMigliori) document.getElementById('qbOfferteMigliori').setAttribute('data-ripresa', c.qbOfferteMigliori); qbvRender(); } catch (e) {} // P143
   var fine = function () {
     BOZZA_RIPRISTINO = false;
     var passo = Math.min(3, Math.max(1, Number(b.passo) || 1));
