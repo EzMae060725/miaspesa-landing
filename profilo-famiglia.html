@@ -1,4 +1,6 @@
 <!DOCTYPE html>
+<!-- profilo-famiglia.html v2.10 - D4c (Ez 26.12.26): caselle con "(facoltativo)" gia' nel testo: non si ripete in fondo (consenso foto
+     degli scontrini, ultima domanda, dal server) -->
 <!-- profilo-famiglia.html v2.9 - P142 (Ez 07.12.26, QF v13.2 approvato da Ezio il 06/12/2026): la fascia della prova dal server, con
      versione e progetto ("🧪 PROVA · Stai provando il questionario COMPLETO (FULL) · QF v13.2 · <progetto> · ..."); se va a capo
      la pagina scende quanto serve -->
@@ -731,7 +733,7 @@
       case 'spunta': {
         var c = el('input', { type: 'checkbox' }); c.checked = v === true;
         c.addEventListener('change', function () { S.risposte[d.codice] = c.checked; });
-        return el('label', { classe: 'spunta' }, [c, el('span', { testo: testoConRisposte(d.testo) + (d.obbligatorio ? '' : ' (facoltativo)') })]);
+        return el('label', { classe: 'spunta' }, [c, el('span', { testo: testoConRisposte(d.testo) + (d.obbligatorio || /facoltativ/i.test(d.testo) /* D4c */ ? '' : ' (facoltativo)') })]);
       }
       default: {
         if (d.risposte && d.risposte.length) return tendina(d, d.risposte, v || '', function (x) { S.risposte[d.codice] = x; });
